@@ -49,3 +49,5 @@ h1{font-size:clamp(30px,6vw,52px); line-height:1.05; letter-spacing:-.03em; marg
   font-family:var(--mono); font-size:11px; color:var(--dim)}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.stage{display:block; width:100%; aspect-ratio:3/2; border:1px solid var(--line);
+  border-radius:10px; background:#07080a}

@@ -1,5 +1,5 @@
 const TOOLS = [
-  { slug:"breakout", name:"Breakout", status:"building",
+  { slug:"breakout", name:"Breakout", status:"live",
     blurb:"Paddle, ball, bricks. Built to feel good." },
   { slug:"scan", name:"Scanner", status:"planned",
     blurb:"Map the devices on the network you're on." },
@@ -27,11 +27,14 @@ function home(){
 function tool(slug){
   const t = TOOLS.find(x => x.slug === slug);
   if (!t) return notFound();
+  const body = slug === "breakout"
+    ? `<iframe class="stage" src="/tools/breakout/index.html" title="Breakout"></iframe>`
+    : `<div class="panel">Not built yet. This is where it goes.</div>`;
   return `
     <a class="back" href="#/">← ALL TOOLS</a>
     <h1>${t.name}</h1>
     <p class="lede">${t.blurb}</p>
-    <div class="panel">Not built yet. This is where it goes.</div>`;
+    ${body}`;
 }
 
 function notFound(){
