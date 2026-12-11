@@ -7,10 +7,15 @@
 <style>
   html,body{margin:0;height:100%;background:#07080a;overflow:hidden}
   canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none}
+  #fs{position:fixed;top:10px;right:10px;z-index:2;width:38px;height:38px;
+    background:rgba(19,21,24,.85);color:#8b929b;border:1px solid #24282d;
+    border-radius:8px;font-size:17px;line-height:1;cursor:pointer}
+  #fs:hover{color:#7cf5a0;border-color:#7cf5a0}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
+<button id="fs" title="Fullscreen">⛶</button>
 <script src="game.js"></script>
 </body>
 </html>
