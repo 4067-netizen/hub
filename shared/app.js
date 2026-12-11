@@ -1,0 +1,59 @@
+const TOOLS = [
+  { slug:"breakout", name:"Breakout", status:"building",
+    blurb:"Paddle, ball, bricks. Built to feel good." },
+  { slug:"scan", name:"Scanner", status:"planned",
+    blurb:"Map the devices on the network you're on." },
+  { slug:"onion", name:"Onion", status:"planned",
+    blurb:"Three-hop routing, one encryption layer per hop." },
+];
+
+const view = document.getElementById("view");
+const nav  = document.getElementById("nav");
+
+function home(){
+  return `
+    <h1>Small tools.<br>Built properly.</h1>
+    <p class="lede">Everything here runs in the browser. No accounts, no tracking, no build step.</p>
+    <div class="grid">
+      ${TOOLS.map(t => `
+        <a class="card" href="#/t/${t.slug}">
+          <span class="chip ${t.status}">${t.status}</span>
+          <h2>${t.name}</h2>
+          <p>${t.blurb}</p>
+        </a>`).join("")}
+    </div>`;
+}
+
+function tool(slug){
+  const t = TOOLS.find(x => x.slug === slug);
+  if (!t) return notFound();
+  return `
+    <a class="back" href="#/">← ALL TOOLS</a>
+    <h1>${t.name}</h1>
+    <p class="lede">${t.blurb}</p>
+    <div class="panel">Not built yet. This is where it goes.</div>`;
+}
+
+function notFound(){
+  return `<h1>404</h1><p class="lede">No tool here.</p>
+    <a class="back" href="#/">← ALL TOOLS</a>`;
+}
+
+function route(){
+  const hash = location.hash.replace(/^#\/?/, "");
+  const parts = hash.split("/").filter(Boolean);
+
+  if (parts[0] === "t" && parts[1]) view.innerHTML = tool(parts[1]);
+  else if (!parts.length) view.innerHTML = home();
+  else view.innerHTML = notFound();
+
+  nav.innerHTML = `<a href="#/" ${!parts.length ? 'aria-current="page"' : ""}>Index</a>
+    <a href="#/t/breakout" ${parts[1] === "breakout" ? 'aria-current="page"' : ""}>Breakout</a>`;
+  window.scrollTo(0, 0);
+}
+
+document.getElementById("stamp").textContent =
+  new Date().toISOString().slice(0, 10);
+
+addEventListener("hashchange", route);
+route();
