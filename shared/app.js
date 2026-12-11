@@ -28,7 +28,7 @@ function tool(slug){
   const t = TOOLS.find(x => x.slug === slug);
   if (!t) return notFound();
   const body = slug === "breakout"
-    ? `<iframe class="stage" src="/tools/breakout/index.html" title="Breakout"></iframe>`
+    ? `<iframe class="stage" src="tools/breakout/index.html" title="Breakout"></iframe>`
     : `<div class="panel">Not built yet. This is where it goes.</div>`;
   return `
     <a class="back" href="#/">← ALL TOOLS</a>
