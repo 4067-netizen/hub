@@ -2,7 +2,7 @@ const TOOLS = [
   { slug:"breakout", name:"Breakout", status:"live",
     blurb:"Paddle, ball, bricks. Built to feel good." },
   { slug:"scan", name:"Scanner", status:"planned",
-    blurb:"Map the devices on the network you're on." },
+    blurb:"Probe any host, or run a real nmap against it." },
   { slug:"onion", name:"Onion", status:"planned",
     blurb:"Three-hop routing, one encryption layer per hop." },
 ];
