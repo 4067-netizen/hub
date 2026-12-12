@@ -1,8 +1,14 @@
 const $ = s => document.querySelector(s);
-const fmt = n => n < 1000 ? n.toFixed(2)
-  : ["", "K", "M", "B", "T", "Qa"][Math.floor(Math.log10(n)/3)] &&
-    (n / 10 ** (Math.floor(Math.log10(n)/3) * 3)).toFixed(1)
-    + ["", "K", "M", "B", "T", "Qa"][Math.floor(Math.log10(n)/3)];
+const SUF = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+const MAXLVL = 200;
+
+const fmt = n => {
+  if(!isFinite(n)) return "∞";
+  if(n < 1000) return n.toFixed(2);
+  const t = Math.floor(Math.log10(n) / 3);
+  if(t >= SUF.length) return n.toExponential(2);
+  return (n / 10 ** (t * 3)).toFixed(1) + SUF[t];
+};
 
 const S = { cash: 0, total: 0, clicks: 0, mult: 1, brand: 0, phase: 0, owned: {}, perks: {} };
 
@@ -75,7 +81,10 @@ function recalc(){
   }
 }
 
-const cost = u => Math.floor(u.base * Math.pow(u.grow, S.owned[u.id] || 0));
+const cost = u => {
+  const c = u.base * Math.pow(u.grow, S.owned[u.id] || 0);
+  return Number.isFinite(c) ? Math.floor(c) : Infinity;
+};
 const rate = () => P.auto * P.income * S.mult;
 
 function line(txt, hi){
@@ -138,15 +147,17 @@ function renderShop(){
   shop.innerHTML = "";
   for(const u of UP){
     if(S.total < u.at) continue;
-    const b = document.createElement("button");
+    const maxed = (S.owned[u.id] || 0) >= MAXLVL;
     const c = cost(u);
+    const b = document.createElement("button");
     b.className = "up";
     b.dataset.id = u.id;
-    b.dataset.cost = c;
-    b.disabled = S.cash < c;
+    b.dataset.cost = maxed ? 0 : c;
+    b.dataset.max = maxed ? "1" : "0";
+    b.disabled = maxed || S.cash < c;
     b.innerHTML = `${u.name}${S.owned[u.id] ? " ×" + S.owned[u.id] : ""}
-      <small>${u.desc}</small><span class="cost">${fmt(c)}</span>`;
-    wire(b, () => buy(u));
+      <small>${u.desc}</small><span class="cost">${maxed ? "MAX" : fmt(c)}</span>`;
+    if(!maxed) wire(b, () => buy(u));
     shop.appendChild(b);
   }
   shopSig = UP.filter(u => S.total >= u.at).length;
@@ -155,11 +166,14 @@ function renderShop(){
 function refreshUp(b, u){
   b.innerHTML = `${u.name}${S.owned[u.id] ? " ×" + S.owned[u.id] : ""}
     <small>${u.desc}</small><span class="cost">${fmt(cost(u))}</span>`;
-  b.dataset.cost = cost(u);
-  b.disabled = S.cash < cost(u);
+  const maxed = (S.owned[u.id] || 0) >= MAXLVL;
+  b.dataset.cost = maxed ? 0 : cost(u);
+  b.dataset.max = maxed ? "1" : "0";
+  b.disabled = maxed || S.cash < cost(u);
 }
 
 function buy(u){
+  if((S.owned[u.id] || 0) >= MAXLVL) return;
   const c = cost(u);
   if(S.cash < c) return;
   S.cash -= c;
@@ -181,7 +195,7 @@ function paintStats(){
   $("#phase").textContent = PHASES[S.phase][0];
   $("#crush").textContent = PHASES[S.phase][1];
   document.querySelectorAll("#shop .up").forEach(b => {
-    b.disabled = S.cash < +b.dataset.cost;
+    b.disabled = b.dataset.max === "1" || S.cash < +b.dataset.cost;
   });
   $("#brand").textContent = S.brand;
   $("#prestige").style.display = S.total >= 1e6 ? "block" : "none";
@@ -276,6 +290,10 @@ function load(){
     const d = JSON.parse(localStorage.getItem("cans.save") || "null");
     if(!d) return;
     Object.assign(S, d);
+    for(const k in S.owned) S.owned[k] = Math.min(S.owned[k], MAXLVL);
+    if(!isFinite(S.cash)) S.cash = 1e12;
+    if(!isFinite(S.brand)) S.brand = 1e6;
+    if(!isFinite(S.total)) S.total = 1e9;
     (d.seen || []).forEach(x => seen.add(x));
     recalc(); checkPhase(); renderShop(); paintStats();
   }catch(e){}
