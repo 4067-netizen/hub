@@ -15,11 +15,30 @@
     background:rgba(19,21,24,.85);color:#8b929b;border:1px solid #24282d;
     border-radius:8px;font:600 11px ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
   #bot.on{color:#07080a;background:#7cf5a0;border-color:#7cf5a0}
+  #upg{position:fixed;top:10px;right:120px;z-index:2;height:38px;padding:0 12px;
+    background:rgba(19,21,24,.85);color:#8b929b;border:1px solid #24282d;
+    border-radius:8px;font:600 11px ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
+  #upg:hover{color:#7cf5a0;border-color:#7cf5a0}
+  #shop{position:fixed;inset:0;z-index:3;background:rgba(7,8,10,.94);
+    display:none;padding:56px 18px 18px;overflow:auto}
+  #shop.open{display:block}
+  #shop h2{font:600 11px ui-monospace,monospace;letter-spacing:.14em;
+    text-transform:uppercase;color:#8b929b;margin:0 0 4px}
+  #chips{font:700 20px ui-monospace,monospace;color:#f5c451;margin-bottom:16px}
+  .bu{display:block;width:100%;text-align:left;background:#131518;border:1px solid #24282d;
+    border-radius:8px;padding:11px 12px;margin-bottom:8px;color:#e8eaed;
+    font:600 13px system-ui;cursor:pointer}
+  .bu:hover:not(:disabled){border-color:#7cf5a0}
+  .bu:disabled{opacity:.45}
+  .bu small{display:block;color:#8b929b;font:400 11px ui-monospace,monospace;margin-top:3px}
+  .bu .c{color:#f5c451;font-family:ui-monospace,monospace;font-size:11px}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
 <button id="bot" title="Autoplay">AUTO</button>
+<button id="upg" title="Upgrades">UPG</button>
+<div id="shop"><h2>chips</h2><div id="chips">0</div><div id="list"></div></div>
 <button id="fs" title="Fullscreen">⛶</button>
 <script src="game.js"></script>
 </body>

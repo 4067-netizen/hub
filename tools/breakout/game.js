@@ -13,6 +13,24 @@ const POWER={
   life:{label:"+1",color:"#f5c451",weight:1},
 };
 
+const META = (() => {
+  try{ return Object.assign({chips:0,dmg:1,line:0,width:0,lives:0},
+    JSON.parse(localStorage.getItem("breakout.meta")||"{}")); }
+  catch(e){ return {chips:0,dmg:1,line:0,width:0,lives:0}; }
+})();
+const saveMeta = () => localStorage.setItem("breakout.meta", JSON.stringify(META));
+
+const SHOP = [
+  { k:"dmg",   name:"ball damage",  desc:"bricks lose more per hit",
+    cost: () => 3 + META.dmg * 5,  max: 5, apply: () => META.dmg++ },
+  { k:"line",  name:"aim line",     desc:"shows where the ball will land",
+    cost: () => (META.line ? 18 : 10), max: 2, apply: () => META.line++ },
+  { k:"width", name:"wider paddle", desc:"+10px base width",
+    cost: () => 4 + META.width * 4, max: 6, apply: () => META.width++ },
+  { k:"lives", name:"spare ball",   desc:"+1 ball to start",
+    cost: () => 15 + META.lives * 12, max: 4, apply: () => META.lives++ },
+];
+
 const state={bot:false,launchAt:0,mode:"ready",score:0,lives:3,level:1,shake:0,entry:"",effects:{wide:0,slow:0}};
 let bricks=[],particles=[],drops=[],balls=[];
 const paddle={x:W/2-55,y:H-42,w:110,base:110,target:W/2-55,h:14};
@@ -123,8 +141,35 @@ function botAim(now){
   paddle.target = aim + bot.err - paddle.w / 2;
 }
 
+function openShop(){
+  $("#chips").textContent = META.chips;
+  const list = $("#list");
+  list.innerHTML = "";
+  for(const u of SHOP){
+    const lvl = META[u.k] || 0;
+    const maxed = lvl >= u.max;
+    const c = u.cost();
+    const b = document.createElement("button");
+    b.className = "bu";
+    b.disabled = maxed || META.chips < c;
+    b.innerHTML = `${u.name}${lvl ? " ×" + lvl : ""}
+      <small>${u.desc}</small><span class="c">${maxed ? "MAX" : c + " chips"}</span>`;
+    b.onclick = () => {
+      if(maxed || META.chips < c) return;
+      META.chips -= c;
+      u.apply(); saveMeta();
+      paddle.base = 110 + META.width*10;
+      openShop();
+    };
+    list.appendChild(b);
+  }
+  $("#shop").classList.add("open");
+}
+
 function gameOver(){
   state.launchAt = 0;
+  META.chips += Math.floor(state.score / 100);
+  saveMeta();
   if(state.bot){
     state.mode = "over";
     setTimeout(() => { if(state.bot) restart(); }, 1500);
@@ -135,9 +180,9 @@ function gameOver(){
 }
 
 function restart(){
-  state.score=0; state.lives=3; state.level=1; state.shake=0;
+  state.score=0; state.lives=3 + META.lives; state.level=1; state.shake=0;
   state.effects={wide:0,slow:0};
-  paddle.w=paddle.base; paddle.x=paddle.target=W/2-55;
+  paddle.base=110 + META.width*10; paddle.w=paddle.base; paddle.x=paddle.target=W/2-55;
   drops=[]; particles=[]; bot.lock = null;
   buildLevel(); resetBalls();
 }
@@ -172,7 +217,7 @@ function applyPower(type){
 
 function hitBrick(i){
   const br=bricks[i];
-  br.hp--; state.score+=10;
+  br.hp -= META.dmg; state.score+=10;
   beep(br.hp>0?700:900,0.05,"square",0.04);
   burst(br.x+br.w/2,br.y+br.h/2,COLORS[br.max],br.hp>0?5:12);
   if(br.hp<=0){ state.score+=20; maybeDrop(br.x+br.w/2,br.y+br.h/2); bricks.splice(i,1); }
@@ -320,6 +365,22 @@ function draw(){
   ctx.fillStyle="#e8eaed";
   ctx.fillRect(paddle.x,paddle.y,paddle.w,paddle.h);
 
+  if(META.line){
+    for(const b of balls){
+      const l = landing(b);
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(l.x, paddle.y);
+      ctx.strokeStyle = "rgba(124,245,160,.28)";
+      ctx.setLineDash([5, 7]);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(124,245,160,.5)";
+      ctx.fillRect(l.x - 11, paddle.y - 2, 22, 2);
+    }
+  }
+
   for(const b of balls){
     ctx.beginPath();
     ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
@@ -418,6 +479,13 @@ addEventListener("keydown",e=>{
 });
 
 addEventListener("blur",()=>{ if(state.mode==="play") state.mode="paused"; });
+
+document.getElementById("upg").addEventListener("click", e => {
+  e.stopPropagation();
+  const s = $("#shop");
+  if(s.classList.contains("open")) s.classList.remove("open");
+  else openShop();
+});
 
 document.getElementById("bot").addEventListener("click",e=>{
   e.stopPropagation();
