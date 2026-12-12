@@ -11,6 +11,8 @@ const TOOLS = [
     blurb:"Check a colour pair against WCAG minimums." },
   { slug:"meta", name:"Metadata", status:"live", src:"tools/meta/index.html", tall:true,
     blurb:"See and strip the GPS and device data in a photo." },
+  { slug:"cans", name:"Cans", status:"live", src:"tools/cans/index.html", tall:true,
+    blurb:"An idle game about empty cans. It gets out of hand." },
   { slug:"onion", name:"Onion", status:"live", src:"tools/onion/index.html", tall:true,
     blurb:"Three-hop routing, one encryption layer per hop." },
 ];
