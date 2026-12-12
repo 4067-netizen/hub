@@ -104,7 +104,7 @@ function saveScore(){
   localStorage.setItem("breakout.scores",JSON.stringify(list.slice(0,5)));
 }
 
-const bot = { err: 0, next: 0 };
+const bot = { bias: 0, next: 0 };
 
 function landing(b){
   let x = b.x, y = b.y, vx = b.vx;
@@ -133,7 +133,7 @@ function botAim(now){
   }
 
   let aim;
-  if(drop && closest > 260){
+  if(drop && (closest > 260 || drop.y > paddle.y - 150)){
     aim = drop.x;
   } else {
     let best = null, bestCount = -1, bestT = Infinity;
@@ -148,11 +148,11 @@ function botAim(now){
   }
 
   if(now > bot.next){
-    bot.err = (Math.random() - 0.5) * 22;
-    bot.next = now + 600;
+    bot.bias = (Math.random() - 0.5) * paddle.w * 0.95;
+    bot.next = now + 700;
   }
 
-  paddle.target = aim + bot.err - paddle.w / 2;
+  paddle.target = aim - bot.bias - paddle.w / 2;
 }
 
 function gameOver(){
