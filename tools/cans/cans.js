@@ -89,6 +89,7 @@ let held = null, lastDown = 0;
 
 function stopHold(){
   if(!held) return;
+  clearTimeout(held.timer);
   cancelAnimationFrame(held.raf);
   held = null;
 }
@@ -99,20 +100,27 @@ function wire(el, fn){
     e.preventDefault();
     lastDown = performance.now();
     stopHold();
-    const GAP = 1000 / 300;
-    let last = performance.now(), acc = 0;
-    held = { raf: 0, fn };
     fn();
-    const loop = t => {
-      if(!held) return;
-      acc += t - last;
-      last = t;
-      let n = 0;
-      while(acc >= GAP && n < 24){ acc -= GAP; held.fn(); n++; }
-      held.raf = requestAnimationFrame(loop);
-    };
-    held.raf = requestAnimationFrame(loop);
+
+    const GAP = 1000 / 300;
+    const token = { raf: 0, timer: 0, fn };
+    held = token;
+
+    token.timer = setTimeout(() => {
+      if(held !== token) return;
+      let last = performance.now(), acc = 0;
+      const loop = t => {
+        if(held !== token) return;
+        acc += t - last;
+        last = t;
+        let n = 0;
+        while(acc >= GAP && n < 24){ acc -= GAP; fn(); n++; }
+        token.raf = requestAnimationFrame(loop);
+      };
+      token.raf = requestAnimationFrame(loop);
+    }, 350);
   });
+
   el.onclick = () => {
     if(performance.now() - lastDown < 250) return;
     fn();
