@@ -9,6 +9,8 @@ const TOOLS = [
     blurb:"Base64, hex, hashes, passwords. All local." },
   { slug:"contrast", name:"Contrast", status:"live", src:"tools/contrast/index.html", tall:true,
     blurb:"Check a colour pair against WCAG minimums." },
+  { slug:"meta", name:"Metadata", status:"live", src:"tools/meta/index.html", tall:true,
+    blurb:"See and strip the GPS and device data in a photo." },
   { slug:"onion", name:"Onion", status:"live", src:"tools/onion/index.html", tall:true,
     blurb:"Three-hop routing, one encryption layer per hop." },
 ];
