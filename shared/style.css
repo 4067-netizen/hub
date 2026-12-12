@@ -51,3 +51,9 @@ h1{font-size:clamp(30px,6vw,52px); line-height:1.05; letter-spacing:-.03em; marg
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .stage{display:block; width:100%; aspect-ratio:3/2; border:1px solid var(--line);
   border-radius:10px; background:#07080a}
+
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;background:var(--accent);
+  color:#07080a;padding:8px 14px;border-radius:6px;font-family:var(--mono);font-size:12px}
+.skip:focus{left:12px}
+.nojs{background:var(--panel);border:1px solid var(--warn);color:var(--warn);
+  border-radius:8px;padding:12px 14px;margin:20px 24px;font-size:14px}

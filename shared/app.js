@@ -53,8 +53,11 @@ function about(){
 }
 
 function notFound(){
-  return `<h1>404</h1><p class="lede">No tool here.</p>
-    <a class="back" href="#/">← ALL TOOLS</a>`;
+  return `<h1>404</h1><p class="lede">No tool here. Try one of these:</p>
+    <div class="grid">
+      ${TOOLS.map(t => `<a class="card" href="#/t/${t.slug}">
+        <h2>${t.name}</h2><p>${t.blurb}</p></a>`).join("")}
+    </div>`;
 }
 
 function route(){
