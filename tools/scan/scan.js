@@ -176,3 +176,36 @@ $("#export").addEventListener("click", () => {
 const _k = localStorage.getItem("ht.key"); if(_k) $("#apikey").value = _k;
 $("#apikey").addEventListener("input", e => localStorage.setItem("ht.key", e.target.value));
 render([]);
+
+async function runTcp(){
+  const host = $("#target").value.trim().replace(/^https?:\/\//, "").split("/")[0];
+  const port = (+$("#ports").value.split(",")[0]) || 80;
+  if(!host) return;
+  const raw = $("#raw");
+  raw.hidden = false;
+  raw.textContent = "checking " + host + ":" + port + " from 5 nodes…";
+  $("#meta").textContent = "tcp check";
+  try{
+    const r = await fetch(
+      `https://check-host.net/check-tcp?host=${encodeURIComponent(host + ":" + port)}&max_nodes=5`,
+      {headers: {Accept: "application/json"}});
+    const j = await r.json();
+    if(!j.request_id) throw new Error("no request id");
+    await new Promise(x => setTimeout(x, 4500));
+    const r2 = await fetch(`https://check-host.net/check-result/${j.request_id}`,
+      {headers: {Accept: "application/json"}});
+    const res = await r2.json();
+    raw.textContent = Object.entries(res).map(([node, val]) => {
+      if(!val) return node + ": pending";
+      const v = Array.isArray(val) ? val[0] : val;
+      return node + ": " + (v && v.time !== undefined
+        ? Math.round(v.time * 1000) + "ms open" : "closed or filtered");
+    }).join("\n") || "no result";
+    $("#meta").textContent = "tcp check done — " + host + ":" + port;
+  }catch(e){
+    raw.textContent = "check-host failed or blocked (" + e.message + ")";
+    $("#meta").textContent = "failed";
+  }
+}
+
+$("#tcp").addEventListener("click", runTcp);
