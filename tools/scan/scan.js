@@ -10,11 +10,17 @@ function setProgress(){
     : `${found.length} open`;
 }
 
+const PRIVATE = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
 async function probe(ip, port){
   const t0 = performance.now();
+  const proxied = $("#proxy").checked && !PRIVATE.test(ip);
+  const url = proxied
+    ? "https://api.allorigins.win/raw?url=" + encodeURIComponent(`http://${ip}:${port}/`)
+    : `http://${ip}:${port}/`;
   try{
-    await fetch(`http://${ip}:${port}/`, {
-      mode:"no-cors", cache:"no-store", signal: AbortSignal.timeout(1400)
+    await fetch(url, {
+      mode:"no-cors", cache:"no-store",
+      signal: AbortSignal.timeout(proxied ? 9000 : 1400)
     });
     return Math.round(performance.now() - t0);
   }catch(e){ return null; }
@@ -64,6 +70,7 @@ async function runWeb(){
   if(!hosts[0] || !ports.length) return;
 
   const prev = history(target);
+  $("#raw").hidden = true;
   running = true; stopFlag = false; found = []; done = 0;
   total = hosts.length * ports.length;
   $("#go").disabled = $("#shodan").disabled = $("#nmap").disabled = true;
@@ -82,7 +89,7 @@ async function runWeb(){
       }
     }
   };
-  await Promise.all(Array.from({length: 24}, worker));
+  await Promise.all(Array.from({length: $("#proxy").checked ? 6 : 24}, worker));
 
   localStorage.setItem("scan.h:" + target, JSON.stringify(found.map(r => keyOf(r.ip, r.port))));
   if(prev.length){
