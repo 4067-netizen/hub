@@ -163,6 +163,15 @@ function openShop(){
     };
     list.appendChild(b);
   }
+  if(state.mode === "over"){
+    const go = document.createElement("button");
+    go.className = "bu";
+    go.innerHTML = "CONTINUE";
+    go.style.borderColor = "#7cf5a0";
+    go.style.color = "#7cf5a0";
+    go.onclick = () => { $("#shop").classList.remove("open"); restart(); };
+    list.appendChild(go);
+  }
   $("#shop").classList.add("open");
 }
 
@@ -177,6 +186,7 @@ function gameOver(){
   }
   state.mode=qualifies(state.score)?"entry":"over";
   state.entry="";
+  if(state.mode === "over") openShop();
 }
 
 function restart(){
@@ -460,7 +470,7 @@ canvas.addEventListener("click",()=>{
 
 addEventListener("keydown",e=>{
   if(state.mode==="entry"){
-    if(e.key==="Enter"){ if(state.entry){ saveScore(); state.mode="over"; } }
+    if(e.key==="Enter"){ if(state.entry){ saveScore(); state.mode="over"; openShop(); } }
     else if(e.key==="Backspace") state.entry=state.entry.slice(0,-1);
     else if(/^[a-zA-Z0-9]$/.test(e.key) && state.entry.length<3)
       state.entry+=e.key.toUpperCase();
