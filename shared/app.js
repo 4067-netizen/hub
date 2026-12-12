@@ -38,6 +38,20 @@ function tool(slug){
     ${body}`;
 }
 
+function about(){
+  return `
+    <a class="back" href="#/">← ALL TOOLS</a>
+    <h1>About</h1>
+    <p class="lede">A bench for small tools. Everything is static files and runs in the
+      tab — nothing is stored, nothing is tracked.</p>
+    <div class="panel">
+      <p>Built to learn the parts that are usually hidden: physics that feels right,
+      encryption that actually wraps, and how far a browser can reach.</p>
+      <p>Known limits: the scanner only sees services that speak web, needs a proxy
+      for public hosts, and can't reach a local network from https.</p>
+    </div>`;
+}
+
 function notFound(){
   return `<h1>404</h1><p class="lede">No tool here.</p>
     <a class="back" href="#/">← ALL TOOLS</a>`;
@@ -49,10 +63,12 @@ function route(){
 
   if (parts[0] === "t" && parts[1]) view.innerHTML = tool(parts[1]);
   else if (!parts.length) view.innerHTML = home();
+  else if (parts[0] === "about") view.innerHTML = about();
   else view.innerHTML = notFound();
 
   nav.innerHTML = `<a href="#/" ${!parts.length ? 'aria-current="page"' : ""}>Index</a>
-    <a href="#/t/breakout" ${parts[1] === "breakout" ? 'aria-current="page"' : ""}>Breakout</a>`;
+    <a href="#/t/breakout" ${parts[1] === "breakout" ? 'aria-current="page"' : ""}>Breakout</a>
+    <a href="#/about" ${parts[0] === "about" ? 'aria-current="page"' : ""}>About</a>`;
   window.scrollTo(0, 0);
 }
 
