@@ -170,6 +170,42 @@ function gameOver(){
   if(state.mode === "over") openShop();
 }
 
+function openShop(){
+  $("#shop").classList.add("open");
+  try{
+    $("#chips").textContent = META.chips;
+    const list = $("#list");
+    list.innerHTML = "";
+    for(const u of SHOP){
+      const lvl = META[u.k] || 0;
+      const maxed = lvl >= u.max;
+      const c = u.cost();
+      const b = document.createElement("button");
+      b.className = "bu";
+      b.disabled = maxed || META.chips < c;
+      b.innerHTML = `${u.name}${lvl ? " ×" + lvl : ""}
+        <small>${u.desc}</small><span class="c">${maxed ? "MAX" : c + " chips"}</span>`;
+      b.onclick = () => {
+        if(maxed || META.chips < c) return;
+        META.chips -= c;
+        u.apply(); saveMeta();
+        paddle.base = 110 + META.width * 10;
+        openShop();
+      };
+      list.appendChild(b);
+    }
+    if(state.mode === "over"){
+      const go = document.createElement("button");
+      go.className = "bu";
+      go.innerHTML = "CONTINUE";
+      go.style.borderColor = "#7cf5a0";
+      go.style.color = "#7cf5a0";
+      go.onclick = () => { $("#shop").classList.remove("open"); restart(); };
+      list.appendChild(go);
+    }
+  }catch(err){ console.error("shop:", err); }
+}
+
 function restart(){
   state.score=0; state.lives=3 + META.lives; state.level=1; state.shake=0;
   state.effects={wide:0,slow:0};
