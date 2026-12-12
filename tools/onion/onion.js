@@ -65,7 +65,7 @@ async function send(){
   $("#blob2").textContent = layer.ct;
   await wait(400);
 
-  layer = await seal(keys[0], JSON.stringify({ next:"ENTRY", box:layer }));
+  layer = await seal(keys[0], JSON.stringify({ next:"MIDDLE", box:layer }));
   $("#blob1").textContent = layer.ct;
   await wait(400);
 
