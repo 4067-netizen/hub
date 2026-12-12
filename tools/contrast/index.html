@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Contrast</title>
+<style>
+body{margin:0;background:#0b0c0e;color:#e8eaed;font:14px/1.5 system-ui,sans-serif;padding:20px}
+label{display:block;font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8b929b;margin-bottom:5px}
+input[type=text]{width:100%;background:#131518;border:1px solid #24282d;color:#e8eaed;border-radius:6px;padding:9px 10px;font:13px ui-monospace,monospace;box-sizing:border-box}
+input:focus{outline:2px solid #7cf5a0}
+input[type=color]{width:100%;height:38px;background:#131518;border:1px solid #24282d;border-radius:6px;padding:3px;cursor:pointer}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.note{background:#131518;border:1px solid #24282d;border-left:2px solid #f5c451;border-radius:6px;padding:10px 12px;color:#8b929b;font-size:12px;margin-bottom:16px}
+.preview{border-radius:8px;padding:22px;margin-bottom:16px;border:1px solid #24282d}
+.preview p{margin:0 0 8px}
+.preview .big{font-size:26px;font-weight:700}
+.ratio{font-family:ui-monospace,monospace;font-size:40px;font-weight:700;margin-bottom:4px}
+.ratio small{font-size:13px;color:#8b929b;font-weight:400}
+table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:12px}
+td{padding:8px;border-bottom:1px solid #131518;color:#8b929b}
+td:last-child{text-align:right}
+.pass{color:#7cf5a0}.fail{color:#ff7a7a}
+</style></head><body>
+<div class="note">WCAG 2.1 minimums. Normal text needs 4.5:1 for AA, 7:1 for AAA; large text 3:1 and 4.5:1.</div>
+<div class="row">
+<div><label for="fg">Text</label><input type="color" id="fg" value="#e8eaed"><input type="text" id="fgh" value="#e8eaed" spellcheck="false"></div>
+<div><label for="bg">Background</label><input type="color" id="bg" value="#0b0c0e"><input type="text" id="bgh" value="#0b0c0e" spellcheck="false"></div>
+</div>
+<div class="preview" id="prev">
+<p class="big">Large text sample</p>
+<p>Normal body text, the kind most of a page is made of.</p>
+</div>
+<div class="ratio" id="ratio">—</div>
+<table>
+<tr><td>Normal text, AA</td><td id="n-aa">—</td></tr>
+<tr><td>Normal text, AAA</td><td id="n-aaa">—</td></tr>
+<tr><td>Large text, AA</td><td id="l-aa">—</td></tr>
+<tr><td>Large text, AAA</td><td id="l-aaa">—</td></tr>
+</table>
+<script src="contrast.js"></script></body></html>
