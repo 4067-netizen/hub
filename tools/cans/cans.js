@@ -85,38 +85,43 @@ function line(txt, hi){
   $("#log").prepend(p);
 }
 
-function hold(el, fn){
-  const GAP = 1000 / 300;
-  let raf = null, last = 0, acc = 0;
+let held = null, lastDown = 0;
 
-  const loop = t => {
-    acc += t - last;
-    last = t;
-    let n = 0;
-    while(acc >= GAP && n < 24){ acc -= GAP; fn(); n++; }
-    raf = requestAnimationFrame(loop);
-  };
+function stopHold(){
+  if(!held) return;
+  cancelAnimationFrame(held.raf);
+  held = null;
+}
 
-  const start = e => {
+function wire(el, fn){
+  el.addEventListener("pointerdown", e => {
     if(e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
-    if(raf) return;
+    lastDown = performance.now();
+    stopHold();
+    const GAP = 1000 / 300;
+    let last = performance.now(), acc = 0;
+    held = { raf: 0, fn };
     fn();
-    last = performance.now(); acc = 0;
-    raf = requestAnimationFrame(loop);
+    const loop = t => {
+      if(!held) return;
+      acc += t - last;
+      last = t;
+      let n = 0;
+      while(acc >= GAP && n < 24){ acc -= GAP; held.fn(); n++; }
+      held.raf = requestAnimationFrame(loop);
+    };
+    held.raf = requestAnimationFrame(loop);
+  });
+  el.onclick = () => {
+    if(performance.now() - lastDown < 250) return;
+    fn();
   };
-
-  const stop = () => {
-    if(raf) cancelAnimationFrame(raf);
-    raf = null;
-  };
-
-  el.addEventListener("mousedown", start);
-  el.addEventListener("touchstart", start, {passive: false});
-  addEventListener("mouseup", stop);
-  addEventListener("touchend", stop);
-  addEventListener("blur", stop);
 }
+
+addEventListener("pointerup", stopHold);
+addEventListener("pointercancel", stopHold);
+addEventListener("blur", stopHold);
 
 let shopSig = -1, brandSig = '';
 
@@ -133,8 +138,7 @@ function renderShop(){
     b.disabled = S.cash < c;
     b.innerHTML = `${u.name}${S.owned[u.id] ? " ×" + S.owned[u.id] : ""}
       <small>${u.desc}</small><span class="cost">${fmt(c)}</span>`;
-    b.onclick = () => buy(u);
-    hold(b, () => buy(u));
+    wire(b, () => buy(u));
     shop.appendChild(b);
   }
   shopSig = UP.filter(u => S.total >= u.at).length;
@@ -160,7 +164,7 @@ function buy(u){
 
 function paintStats(){
   const sig = UP.filter(u => S.total >= u.at).length;
-  if(sig !== shopSig) renderShop();
+  if(sig !== shopSig && !held) renderShop();
 
   $("#cans").textContent = fmt(S.total);
   $("#cash").textContent = fmt(S.cash);
@@ -222,8 +226,7 @@ function renderBrand(){
     b.innerHTML = `${k.name}${lvl ? " ×" + lvl : ""}
       <small>${k.desc}</small><span class="cost">${maxed ? "MAX" : perkCost(k) + " brand"}</span>`;
     if(!maxed){
-      b.onclick = () => buyPerk(k);
-      hold(b, () => buyPerk(k));
+      wire(b, () => buyPerk(k));
     }
     box.appendChild(b);
   }
@@ -270,8 +273,7 @@ function load(){
   }catch(e){}
 }
 
-$("#crush").onclick = crush;
-hold($("#crush"), crush);
+wire($("#crush"), crush);
 $("#prestige").onclick = () => {
   if(S.total < 1e6) return;
   const gain = Math.max(1, Math.floor(Math.sqrt(S.total / 1e6)
