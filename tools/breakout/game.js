@@ -86,7 +86,7 @@ function saveScore(){
   localStorage.setItem("breakout.scores",JSON.stringify(list.slice(0,5)));
 }
 
-const bot = { t: W / 2, err: 0, src: null, next: 0 };
+const bot = { lock: null, x: W / 2 };
 
 function predictX(b){
   if(b.vy <= 0) return null;
@@ -99,7 +99,7 @@ function predictX(b){
   return x + b.r;
 }
 
-function botAim(now){
+function botAim(){
   let urgent = null, soonest = Infinity;
   for(const b of balls){
     if(b.vy <= 0) continue;
@@ -113,22 +113,21 @@ function botAim(now){
     if(!drop || d.y > drop.y) drop = d;
   }
 
-  let aim;
-  if(urgent && soonest < 0.55) aim = predictX(urgent);
-  else if(drop) aim = drop.x;
-  else if(urgent) aim = predictX(urgent);
-  else aim = W / 2;
+  let src = null;
+  if(urgent && soonest < 0.55) src = urgent;
+  else if(drop) src = drop;
+  else if(urgent) src = urgent;
 
-  if(aim === null) aim = paddle.x + paddle.w / 2;
+  if(!src){ bot.lock = null; paddle.target = W / 2 - paddle.w / 2; return; }
 
-  if(bot.src !== urgent || now > bot.next){
-    bot.err = (Math.random() - 0.5) * 20;
-    bot.next = now + 260;
-    bot.src = urgent;
+  const aim = src === urgent ? predictX(urgent) : src.x;
+  if(aim === null){ bot.lock = null; return; }
+
+  if(bot.lock !== src || Math.abs(aim - bot.x) > 34){
+    bot.lock = src;
+    bot.x = aim + (Math.random() - 0.5) * 26;
+    paddle.target = bot.x - paddle.w / 2;
   }
-
-  bot.t = aim + bot.err - paddle.w / 2;
-  if(Math.abs(bot.t - paddle.target) > 7) paddle.target = bot.t;
 }
 
 function gameOver(){
@@ -146,7 +145,7 @@ function restart(){
   state.score=0; state.lives=3; state.level=1; state.shake=0;
   state.effects={wide:0,slow:0};
   paddle.w=paddle.base; paddle.x=paddle.target=W/2-55;
-  drops=[]; particles=[]; bot.src = null; bot.next = 0;
+  drops=[]; particles=[]; bot.lock = null;
   buildLevel(); resetBalls();
 }
 
@@ -233,8 +232,9 @@ function step(dt){
   paddle.w=state.effects.wide>0?168:paddle.base;
 
   if(state.mode==="play"){
-    if(state.bot) botAim(performance.now());
-    paddle.x+=(paddle.target-paddle.x)*0.3;
+    if(state.bot) botAim();
+    const d = paddle.target - paddle.x;
+    paddle.x += Math.max(-17, Math.min(17, d * 0.42));
     paddle.x=Math.max(0,Math.min(W-paddle.w,paddle.x));
 
     for(let i=balls.length-1;i>=0;i--){
