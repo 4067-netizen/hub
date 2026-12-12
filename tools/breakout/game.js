@@ -299,7 +299,9 @@ function step(dt){
   if(state.mode==="play"){
     if(state.bot) botAim(performance.now());
     const d = paddle.target - paddle.x;
-    paddle.x += Math.max(-11, Math.min(11, d * 0.2));
+    const ease = state.bot ? 0.5 : 0.9;
+    const cap = state.bot ? 36 : 120;
+    paddle.x += Math.max(-cap, Math.min(cap, d * ease));
     paddle.x=Math.max(0,Math.min(W-paddle.w,paddle.x));
 
     for(let i=balls.length-1;i>=0;i--){
@@ -321,7 +323,7 @@ function step(dt){
       if(!state.launchAt) state.launchAt = performance.now() + 700;
       else if(performance.now() > state.launchAt){ state.launchAt = 0; launch(); }
     }
-    paddle.x+=(paddle.target-paddle.x)*0.3;
+    paddle.x+=(paddle.target-paddle.x)*0.9;
     if(balls[0]){ balls[0].x=paddle.x+paddle.w/2; balls[0].y=paddle.y-24; }
   }
 
