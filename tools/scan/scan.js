@@ -107,6 +107,7 @@ async function runShodan(){
   const host = $("#target").value.trim().replace(/^https?:\/\//, "").split("/")[0];
   if(!host) return;
   const out = $("#shodanOut");
+  $("#raw").hidden = true;
   out.innerHTML = `<p class="empty">resolving…</p>`;
   $("#meta").textContent = "passive lookup";
   const ip = await resolve(host);
@@ -139,7 +140,7 @@ async function runNmap(){
   $("#meta").textContent = "nmap against " + host;
   $("#nmap").disabled = true;
   try{
-    const r = await fetch("https://api.hackertarget.com/nmap/?q=" + encodeURIComponent(host));
+    const r = await fetch("https://api.hackertarget.com/nmap/?q=" + encodeURIComponent(host) + ($("#apikey").value ? "&apikey=" + $("#apikey").value : ""));
     const text = await r.text();
     raw.textContent = text;
     $("#meta").textContent = text.startsWith("error")
@@ -172,4 +173,6 @@ $("#export").addEventListener("click", () => {
   a.download = "scan.csv"; a.click();
 });
 
+const _k = localStorage.getItem("ht.key"); if(_k) $("#apikey").value = _k;
+$("#apikey").addEventListener("input", e => localStorage.setItem("ht.key", e.target.value));
 render([]);

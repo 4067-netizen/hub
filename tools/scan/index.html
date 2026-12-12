@@ -27,6 +27,7 @@ pre{background:#131518;border:1px solid #24282d;border-radius:6px;padding:12px;f
 .chips span.v{color:#ff7a7a}
 </style></head><body>
 <div class="note">Web mode only finds services that speak web. <strong>Shodan</strong> is passive and instant but cached. <strong>Nmap</strong> is a real live scan and rate limited.</div>
+<div class="row"><div style="flex:1"><label for="apikey">HackerTarget key (free)</label><input id="apikey" placeholder="hackertarget.com/free-api"></div></div>
 <div class="row">
 <div style="flex:1"><label for="target">Target — domain, IP, or CIDR</label><input id="target" placeholder="example.com  ·  1.1.1.1  ·  192.168.1.0/24"></div>
 <div><label for="preset">Ports</label><select id="preset">
@@ -37,6 +38,7 @@ pre{background:#131518;border:1px solid #24282d;border-radius:6px;padding:12px;f
 </select></div>
 <div style="flex:1"><label for="ports">Custom ports</label><input id="ports" value="80,443,8080,8443,8000"></div>
 </div>
+<div class="row"><div style="flex:1"><label for="apikey">HackerTarget key (free)</label><input id="apikey" placeholder="hackertarget.com/free-api"></div></div>
 <div class="row">
 <button id="go">Web ports</button>
 <button id="shodan" class="ghost">Shodan (passive)</button>
