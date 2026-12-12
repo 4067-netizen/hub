@@ -1,3 +1,4 @@
+const $ = s => document.querySelector(s);
 const W=900,H=600;
 const canvas=document.getElementById("c");
 const ctx=canvas.getContext("2d");
