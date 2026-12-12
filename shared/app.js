@@ -3,7 +3,7 @@ const TOOLS = [
     blurb:"Paddle, ball, bricks. Built to feel good." },
   { slug:"scan", name:"Scanner", status:"live", src:"tools/scan/index.html", tall:true,
     blurb:"Probe any host, or run a real nmap against it." },
-  { slug:"onion", name:"Onion", status:"planned",
+  { slug:"onion", name:"Onion", status:"live", src:"tools/onion/index.html", tall:true,
     blurb:"Three-hop routing, one encryption layer per hop." },
 ];
 
