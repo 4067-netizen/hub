@@ -73,7 +73,7 @@ async function runWeb(){
   $("#raw").hidden = true;
   running = true; stopFlag = false; found = []; done = 0;
   total = hosts.length * ports.length;
-  $("#go").disabled = $("#shodan").disabled = $("#nmap").disabled = true;
+  $("#go").disabled = $("#shodan").disabled = true;
   $("#stop").disabled = false;
   render([]); setProgress();
 
@@ -97,7 +97,7 @@ async function runWeb(){
     $("#meta").textContent = `${found.length} open — ${added} new since last scan`;
   }
   running = false;
-  $("#go").disabled = $("#shodan").disabled = $("#nmap").disabled = false;
+  $("#go").disabled = $("#shodan").disabled = false;
   $("#stop").disabled = true;
 }
 
@@ -139,29 +139,9 @@ async function runShodan(){
   }
 }
 
-async function runNmap(){
-  const host = $("#target").value.trim().replace(/^https?:\/\//, "").split("/")[0];
-  if(!host) return;
-  const raw = $("#raw");
-  raw.hidden = false; raw.textContent = "running…";
-  $("#meta").textContent = "nmap against " + host;
-  $("#nmap").disabled = true;
-  try{
-    const r = await fetch("https://api.hackertarget.com/nmap/?q=" + encodeURIComponent(host) + ($("#apikey").value ? "&apikey=" + $("#apikey").value : ""));
-    const text = await r.text();
-    raw.textContent = text;
-    $("#meta").textContent = text.startsWith("error")
-      ? "api error — wait a minute and retry" : "done";
-  }catch(e){
-    raw.textContent = "request blocked or offline";
-    $("#meta").textContent = "failed";
-  }
-  $("#nmap").disabled = false;
-}
 
 $("#go").addEventListener("click", runWeb);
 $("#shodan").addEventListener("click", runShodan);
-$("#nmap").addEventListener("click", runNmap);
 $("#stop").addEventListener("click", () => { stopFlag = true; });
 
 $("#myip").addEventListener("click", async () => {
