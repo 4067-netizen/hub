@@ -5,6 +5,10 @@ const TOOLS = [
     blurb:"Probe any host, or run a real nmap against it." },
   { slug:"subnet", name:"Subnet", status:"live", src:"tools/subnet/index.html", tall:true,
     blurb:"Work out a range before you scan it." },
+  { slug:"codec", name:"Codec", status:"live", src:"tools/codec/index.html", tall:true,
+    blurb:"Base64, hex, hashes, passwords. All local." },
+  { slug:"contrast", name:"Contrast", status:"live", src:"tools/contrast/index.html", tall:true,
+    blurb:"Check a colour pair against WCAG minimums." },
   { slug:"onion", name:"Onion", status:"live", src:"tools/onion/index.html", tall:true,
     blurb:"Three-hop routing, one encryption layer per hop." },
 ];
