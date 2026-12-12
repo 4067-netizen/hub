@@ -128,6 +128,7 @@ function renderShop(){
     const b = document.createElement("button");
     const c = cost(u);
     b.className = "up";
+    b.dataset.id = u.id;
     b.dataset.cost = c;
     b.disabled = S.cash < c;
     b.innerHTML = `${u.name}${S.owned[u.id] ? " ×" + S.owned[u.id] : ""}
@@ -139,12 +140,22 @@ function renderShop(){
   shopSig = UP.filter(u => S.total >= u.at).length;
 }
 
+function refreshUp(b, u){
+  b.innerHTML = `${u.name}${S.owned[u.id] ? " ×" + S.owned[u.id] : ""}
+    <small>${u.desc}</small><span class="cost">${fmt(cost(u))}</span>`;
+  b.dataset.cost = cost(u);
+  b.disabled = S.cash < cost(u);
+}
+
 function buy(u){
   const c = cost(u);
   if(S.cash < c) return;
   S.cash -= c;
   S.owned[u.id] = (S.owned[u.id] || 0) + 1;
-  recalc(); renderShop(); paintStats(); save();
+  recalc();
+  const b = document.querySelector(`#shop .up[data-id="${u.id}"]`);
+  if(b) refreshUp(b, u);
+  paintStats(); save();
 }
 
 function paintStats(){
@@ -166,16 +177,29 @@ function paintStats(){
   const bsig = S.brand + ":" + JSON.stringify(S.perks);
   if(bsig !== brandSig) renderBrand();
   document.querySelectorAll("#brandShop .up").forEach(b => {
-    b.disabled = S.brand < +b.dataset.cost;
+    b.disabled = b.dataset.max === "1" || S.brand < +b.dataset.cost;
   });
 }
 
 function buyPerk(k){
+  const lvl = S.perks[k.id] || 0;
+  if(lvl >= k.max) return;
   const c = perkCost(k);
   if(S.brand < c) return;
   S.brand -= c;
-  S.perks[k.id] = (S.perks[k.id] || 0) + 1;
-  recalc(); renderBrand(); paintStats(); save();
+  S.perks[k.id] = lvl + 1;
+  recalc();
+  const b = document.querySelector(`#brandShop .up[data-id="${k.id}"]`);
+  if(b){
+    const maxed = S.perks[k.id] >= k.max;
+    b.dataset.cost = maxed ? 0 : perkCost(k);
+    b.dataset.max = maxed ? "1" : "0";
+    b.disabled = maxed || S.brand < perkCost(k);
+    b.innerHTML = `${k.name} ×${S.perks[k.id]}
+      <small>${k.desc}</small><span class="cost">${maxed ? "MAX" : perkCost(k) + " brand"}</span>`;
+    if(maxed){ b.onclick = null; }
+  }
+  paintStats(); save();
 }
 
 const perkCost = k => Math.floor(k.base * ((S.perks[k.id] || 0) + 1));
@@ -188,15 +212,19 @@ function renderBrand(){
   box.innerHTML = "";
   for(const k of PERKS){
     const lvl = S.perks[k.id] || 0;
-    if(lvl >= k.max) continue;
+    const maxed = lvl >= k.max;
     const b = document.createElement("button");
     b.className = "up";
-    b.disabled = S.brand < perkCost(k);
+    b.dataset.id = k.id;
+    b.dataset.cost = maxed ? 0 : perkCost(k);
+    b.dataset.max = maxed ? "1" : "0";
+    b.disabled = maxed || S.brand < perkCost(k);
     b.innerHTML = `${k.name}${lvl ? " ×" + lvl : ""}
-      <small>${k.desc}</small><span class="cost">${perkCost(k)} brand</span>`;
-    b.dataset.cost = perkCost(k);
-    b.onclick = () => buyPerk(k);
-    hold(b, () => buyPerk(k));
+      <small>${k.desc}</small><span class="cost">${maxed ? "MAX" : perkCost(k) + " brand"}</span>`;
+    if(!maxed){
+      b.onclick = () => buyPerk(k);
+      hold(b, () => buyPerk(k));
+    }
     box.appendChild(b);
   }
   brandSig = S.brand + ":" + JSON.stringify(S.perks);
