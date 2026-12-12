@@ -64,14 +64,9 @@ function line(txt, hi){
   $("#log").prepend(p);
 }
 
-function paint(){
-  $("#cans").textContent = fmt(S.total);
-  $("#cash").textContent = fmt(S.cash);
-  $("#price").textContent = fmt(P.val * P.income * S.mult);
-  $("#cps").textContent = fmt(rate());
-  $("#phase").textContent = PHASES[S.phase][0];
-  $("#crush").textContent = PHASES[S.phase][1];
+let shopSig = -1;
 
+function renderShop(){
   const shop = $("#shop");
   shop.innerHTML = "";
   for(const u of UP){
@@ -79,18 +74,37 @@ function paint(){
     const b = document.createElement("button");
     const c = cost(u);
     b.className = "up";
+    b.dataset.cost = c;
     b.disabled = S.cash < c;
     b.innerHTML = `${u.name}${S.owned[u.id] ? " ×" + S.owned[u.id] : ""}
       <small>${u.desc}</small><span class="cost">${fmt(c)}</span>`;
-    b.onclick = () => {
-      if(S.cash < c) return;
-      S.cash -= c;
-      S.owned[u.id] = (S.owned[u.id] || 0) + 1;
-      recalc(); paint(); save();
-    };
+    b.onclick = () => buy(u);
     shop.appendChild(b);
   }
+  shopSig = UP.filter(u => S.total >= u.at).length;
+}
 
+function buy(u){
+  const c = cost(u);
+  if(S.cash < c) return;
+  S.cash -= c;
+  S.owned[u.id] = (S.owned[u.id] || 0) + 1;
+  recalc(); renderShop(); paintStats(); save();
+}
+
+function paintStats(){
+  const sig = UP.filter(u => S.total >= u.at).length;
+  if(sig !== shopSig) renderShop();
+
+  $("#cans").textContent = fmt(S.total);
+  $("#cash").textContent = fmt(S.cash);
+  $("#price").textContent = fmt(P.val * P.income * S.mult);
+  $("#cps").textContent = fmt(rate());
+  $("#phase").textContent = PHASES[S.phase][0];
+  $("#crush").textContent = PHASES[S.phase][1];
+  document.querySelectorAll("#shop .up").forEach(b => {
+    b.disabled = S.cash < +b.dataset.cost;
+  });
   $("#prestige").style.display = S.total >= 1e6 ? "block" : "none";
   $("#mult").textContent = Math.round((S.mult - 1) * 100 + 25);
 }
@@ -102,7 +116,7 @@ function crush(){
   S.clicks++;
   if(S.clicks % 10 === 0) recalc();
   checkPhase();
-  paint();
+  paintStats();
 }
 
 function checkPhase(){
@@ -131,7 +145,7 @@ function load(){
     if(!d) return;
     Object.assign(S, d);
     (d.seen || []).forEach(x => seen.add(x));
-    recalc(); checkPhase(); paint();
+    recalc(); checkPhase(); renderShop(); paintStats();
   }catch(e){}
 }
 
@@ -143,14 +157,14 @@ $("#prestige").onclick = () => {
   seen.clear();
   recalc();
   line(`rebrand. everything starts again, ${Math.round((S.mult-1)*100)}% faster.`, true);
-  paint(); save();
+  renderShop(); paintStats(); save();
 };
 
 setInterval(() => {
   S.cash += rate() / 10;
   S.total += rate() / 10;
   checkPhase(); checkLore();
-  paint();
+  paintStats();
   if(Math.random() < 0.1) save();
 }, 100);
 
@@ -158,4 +172,4 @@ document.addEventListener("keydown", e => {
   if(e.code === "Space"){ e.preventDefault(); crush(); }
 });
 
-recalc(); load(); paint();
+recalc(); load(); renderShop(); paintStats();
