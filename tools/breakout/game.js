@@ -88,24 +88,25 @@ function saveScore(){
 
 const bot = { lock: null, x: W / 2 };
 
-function predictX(b){
-  if(b.vy <= 0) return null;
-  const t = (paddle.y - b.y) / b.vy;
-  if(t < 0) return null;
-  let x = b.x + b.vx * t;
-  const span = W - 2 * b.r;
-  x = (((x - b.r) % (2 * span)) + 2 * span) % (2 * span);
-  if(x > span) x = 2 * span - x;
-  return x + b.r;
+function landing(b){
+  let x = b.x, y = b.y, vx = b.vx;
+  const vy = Math.abs(b.vy) || 1;
+  let guard = 0;
+  while(y < paddle.y && guard++ < 4000){
+    x += vx * 3; y += vy * 3;
+    if(x < b.r){ x = b.r; vx = -vx; }
+    if(x > W - b.r){ x = W - b.r; vx = -vx; }
+  }
+  return { x, t: Math.max((paddle.y - b.y) / vy, 0) };
 }
 
 function botAim(){
-  let urgent = null, soonest = Infinity;
+  let target = null, soonest = Infinity;
   for(const b of balls){
-    if(b.vy <= 0) continue;
-    const t = (paddle.y - b.y) / b.vy;
-    if(t < soonest){ soonest = t; urgent = b; }
+    const l = landing(b);
+    if(l.t < soonest){ soonest = l.t; target = l.x; }
   }
+  if(!target){ bot.lock = null; return; }
 
   let drop = null;
   for(const d of drops){
@@ -113,18 +114,11 @@ function botAim(){
     if(!drop || d.y > drop.y) drop = d;
   }
 
-  let src = null;
-  if(urgent && soonest < 0.55) src = urgent;
-  else if(drop) src = drop;
-  else if(urgent) src = urgent;
+  let aim = target;
+  if(drop && soonest > 0.55) aim = drop.x;
 
-  if(!src){ bot.lock = null; paddle.target = W / 2 - paddle.w / 2; return; }
-
-  const aim = src === urgent ? predictX(urgent) : src.x;
-  if(aim === null){ bot.lock = null; return; }
-
-  if(bot.lock !== src || Math.abs(aim - bot.x) > 34){
-    bot.lock = src;
+  if(bot.lock !== target || Math.abs(aim - bot.x) > 34){
+    bot.lock = target;
     bot.x = aim + (Math.random() - 0.5) * 26;
     paddle.target = bot.x - paddle.w / 2;
   }
