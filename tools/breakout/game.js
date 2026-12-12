@@ -86,16 +86,49 @@ function saveScore(){
   localStorage.setItem("breakout.scores",JSON.stringify(list.slice(0,5)));
 }
 
-function botAim(){
-  let b = null;
-  for(const c of balls) if(!b || c.y > b.y) b = c;
-  if(!b) return;
-  const t = Math.max((paddle.y - b.y) / (b.vy || -1), 0);
+const bot = { t: W / 2, err: 0, src: null, next: 0 };
+
+function predictX(b){
+  if(b.vy <= 0) return null;
+  const t = (paddle.y - b.y) / b.vy;
+  if(t < 0) return null;
   let x = b.x + b.vx * t;
   const span = W - 2 * b.r;
   x = (((x - b.r) % (2 * span)) + 2 * span) % (2 * span);
   if(x > span) x = 2 * span - x;
-  paddle.target = x + b.r - paddle.w / 2 + (Math.random() - 0.5) * 18;
+  return x + b.r;
+}
+
+function botAim(now){
+  let urgent = null, soonest = Infinity;
+  for(const b of balls){
+    if(b.vy <= 0) continue;
+    const t = (paddle.y - b.y) / b.vy;
+    if(t < soonest){ soonest = t; urgent = b; }
+  }
+
+  let drop = null;
+  for(const d of drops){
+    if(d.y > paddle.y - 40) continue;
+    if(!drop || d.y > drop.y) drop = d;
+  }
+
+  let aim;
+  if(urgent && soonest < 0.55) aim = predictX(urgent);
+  else if(drop) aim = drop.x;
+  else if(urgent) aim = predictX(urgent);
+  else aim = W / 2;
+
+  if(aim === null) aim = paddle.x + paddle.w / 2;
+
+  if(bot.src !== urgent || now > bot.next){
+    bot.err = (Math.random() - 0.5) * 20;
+    bot.next = now + 260;
+    bot.src = urgent;
+  }
+
+  bot.t = aim + bot.err - paddle.w / 2;
+  if(Math.abs(bot.t - paddle.target) > 7) paddle.target = bot.t;
 }
 
 function gameOver(){
@@ -113,7 +146,7 @@ function restart(){
   state.score=0; state.lives=3; state.level=1; state.shake=0;
   state.effects={wide:0,slow:0};
   paddle.w=paddle.base; paddle.x=paddle.target=W/2-55;
-  drops=[]; particles=[];
+  drops=[]; particles=[]; bot.src = null; bot.next = 0;
   buildLevel(); resetBalls();
 }
 
@@ -200,7 +233,7 @@ function step(dt){
   paddle.w=state.effects.wide>0?168:paddle.base;
 
   if(state.mode==="play"){
-    if(state.bot) botAim();
+    if(state.bot) botAim(performance.now());
     paddle.x+=(paddle.target-paddle.x)*0.3;
     paddle.x=Math.max(0,Math.min(W-paddle.w,paddle.x));
 
