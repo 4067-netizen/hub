@@ -86,7 +86,7 @@ function saveScore(){
   localStorage.setItem("breakout.scores",JSON.stringify(list.slice(0,5)));
 }
 
-const bot = { lock: null, x: W / 2 };
+const bot = { err: 0, next: 0 };
 
 function landing(b){
   let x = b.x, y = b.y, vx = b.vx;
@@ -100,28 +100,27 @@ function landing(b){
   return { x, t: Math.max((paddle.y - b.y) / vy, 0) };
 }
 
-function botAim(){
-  let target = null, soonest = Infinity;
+function botAim(now){
+  let aim = null, soonest = Infinity;
   for(const b of balls){
     const l = landing(b);
-    if(l.t < soonest){ soonest = l.t; target = l.x; }
+    if(l.t < soonest){ soonest = l.t; aim = l.x; }
   }
-  if(!target){ bot.lock = null; return; }
+  if(aim === null) return;
 
   let drop = null;
   for(const d of drops){
     if(d.y > paddle.y - 40) continue;
     if(!drop || d.y > drop.y) drop = d;
   }
+  if(drop && soonest > 1.2) aim = drop.x;
 
-  let aim = target;
-  if(drop && soonest > 0.55) aim = drop.x;
-
-  if(bot.lock !== target || Math.abs(aim - bot.x) > 34){
-    bot.lock = target;
-    bot.x = aim + (Math.random() - 0.5) * 26;
-    paddle.target = bot.x - paddle.w / 2;
+  if(now > bot.next){
+    bot.err = (Math.random() - 0.5) * 22;
+    bot.next = now + 600;
   }
+
+  paddle.target = aim + bot.err - paddle.w / 2;
 }
 
 function gameOver(){
@@ -151,7 +150,7 @@ function burst(x,y,color,n){
 }
 
 function maybeDrop(x,y){
-  if(Math.random()>0.14) return;
+  if(Math.random()>0.3) return;
   const pool=[];
   for(const k in POWER) for(let i=0;i<POWER[k].weight;i++) pool.push(k);
   drops.push({x,y,type:pool[Math.floor(Math.random()*pool.length)],vy:2.2});
@@ -226,9 +225,9 @@ function step(dt){
   paddle.w=state.effects.wide>0?168:paddle.base;
 
   if(state.mode==="play"){
-    if(state.bot) botAim();
+    if(state.bot) botAim(performance.now());
     const d = paddle.target - paddle.x;
-    paddle.x += Math.max(-17, Math.min(17, d * 0.42));
+    paddle.x += Math.max(-11, Math.min(11, d * 0.2));
     paddle.x=Math.max(0,Math.min(W-paddle.w,paddle.x));
 
     for(let i=balls.length-1;i>=0;i--){
