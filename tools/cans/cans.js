@@ -64,6 +64,39 @@ function line(txt, hi){
   $("#log").prepend(p);
 }
 
+function hold(el, fn){
+  const GAP = 1000 / 300;
+  let raf = null, last = 0, acc = 0;
+
+  const loop = t => {
+    acc += t - last;
+    last = t;
+    let n = 0;
+    while(acc >= GAP && n < 24){ acc -= GAP; fn(); n++; }
+    raf = requestAnimationFrame(loop);
+  };
+
+  const start = e => {
+    if(e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    if(raf) return;
+    fn();
+    last = performance.now(); acc = 0;
+    raf = requestAnimationFrame(loop);
+  };
+
+  const stop = () => {
+    if(raf) cancelAnimationFrame(raf);
+    raf = null;
+  };
+
+  el.addEventListener("mousedown", start);
+  el.addEventListener("touchstart", start, {passive: false});
+  addEventListener("mouseup", stop);
+  addEventListener("touchend", stop);
+  addEventListener("blur", stop);
+}
+
 let shopSig = -1;
 
 function renderShop(){
@@ -79,6 +112,7 @@ function renderShop(){
     b.innerHTML = `${u.name}${S.owned[u.id] ? " ×" + S.owned[u.id] : ""}
       <small>${u.desc}</small><span class="cost">${fmt(c)}</span>`;
     b.onclick = () => buy(u);
+    hold(b, () => buy(u));
     shop.appendChild(b);
   }
   shopSig = UP.filter(u => S.total >= u.at).length;
@@ -150,6 +184,7 @@ function load(){
 }
 
 $("#crush").onclick = crush;
+hold($("#crush"), crush);
 $("#prestige").onclick = () => {
   if(S.total < 1e6) return;
   S.mult += 0.25;
