@@ -4,7 +4,7 @@ const fmt = n => n < 1000 ? n.toFixed(2)
     (n / 10 ** (Math.floor(Math.log10(n)/3) * 3)).toFixed(1)
     + ["", "K", "M", "B", "T", "Qa"][Math.floor(Math.log10(n)/3)];
 
-const S = { cash: 0, total: 0, clicks: 0, mult: 1, phase: 0, owned: {} };
+const S = { cash: 0, total: 0, clicks: 0, mult: 1, brand: 0, phase: 0, owned: {}, perks: {} };
 
 const PHASES = [
   ["Phase 1 — the alley", "CRUSH A CAN"],
@@ -13,8 +13,10 @@ const PHASES = [
   ["Phase 4 — the plant", "PULL THE LEVER"],
   ["Phase 5 — the caffeine", "POUR"],
   ["Phase 6 — after", "KEEP GOING"],
+  ["Phase 7 — the sea", "FILL IT"],
+  ["Phase 8 — nothing left", "STILL HERE"],
 ];
-const GATES = [0, 40, 250, 1400, 7000, 40000];
+const GATES = [0, 40, 250, 1400, 7000, 40000, 150000, 600000];
 
 const UP = [
   { id:"alu",  name:"switch to aluminium", desc:"cans are worth more", at:0,    base:8,     grow:1.16, run:s => s.val += 0.03 },
@@ -26,6 +28,19 @@ const UP = [
   { id:"plant", name:"the plant",          desc:"+40 cans/sec",        at:2500, base:12000, grow:1.22, run:s => s.auto += 40 },
   { id:"caff", name:"THE CAFFEINE",        desc:"income x3",           at:6000, base:55000, grow:1.5,  run:s => s.income *= 3 },
   { id:"loop", name:"close the loop",      desc:"+400 cans/sec",       at:15000,base:400000,grow:1.25, run:s => s.auto += 400 },
+  { id:"rig",  name:"the rig",             desc:"+2K cans/sec",        at:40000,base:1500000,grow:1.3, run:s => s.auto += 2000 },
+  { id:"canal",name:"canal route",         desc:"income x2",           at:90000,base:6000000,grow:1.6, run:s => s.income *= 2 },
+  { id:"mill", name:"the mill",            desc:"+15K cans/sec",       at:200000,base:25000000,grow:1.35,run:s => s.auto += 15000 },
+  { id:"guild",name:"the guild",           desc:"income x2.5",         at:500000,base:120000000,grow:1.7,run:s => s.income *= 2.5 },
+  { id:"sea",  name:"the sea",             desc:"+120K cans/sec",      at:1000000,base:600000000,grow:1.4,run:s => s.auto += 120000 },
+  { id:"void", name:"the void",            desc:"income x4",           at:3000000,base:4000000000,grow:1.8,run:s => s.income *= 4 },
+];
+
+const PERKS = [
+  { id:"hands", name:"bigger hands",  desc:"+100% per crush",   max:10, base:1 },
+  { id:"loyal", name:"loyalty",       desc:"+20% all income",   max:15, base:2 },
+  { id:"recog", name:"recognition",   desc:"+25% brand earned", max:8,  base:3 },
+  { id:"head",  name:"head start",    desc:"begin with a scrap kid", max:5, base:2 },
 ];
 
 const LORE = [
@@ -40,6 +55,10 @@ const LORE = [
   [20000,"someone asks what you're building. you don't know yet."],
   [50000,"the caffeine is in the walls."],
   [120000,"you are not crushing cans. cans are crushing you."],
+  [300000,"the sea is aluminium. you filled it."],
+  [800000,"there is nothing left to crush. so you crush."],
+  [2000000,"the brand is worth more than the cans."],
+  [5000000,"you rebrand. it is the only way to feel again."],
 ];
 
 const stats = () => ({ val: 0.05, click: 1, auto: 0, income: 1 });
@@ -48,6 +67,8 @@ let P = stats();
 
 function recalc(){
   P = stats();
+  P.click *= 1 + (S.perks.hands || 0);
+  P.income *= 1 + 0.2 * (S.perks.loyal || 0);
   for(const u of UP){
     const n = S.owned[u.id] || 0;
     for(let i = 0; i < n; i++) u.run(P);
@@ -139,8 +160,37 @@ function paintStats(){
   document.querySelectorAll("#shop .up").forEach(b => {
     b.disabled = S.cash < +b.dataset.cost;
   });
+  $("#brand").textContent = S.brand;
   $("#prestige").style.display = S.total >= 1e6 ? "block" : "none";
   $("#mult").textContent = Math.round((S.mult - 1) * 100 + 25);
+  renderBrand();
+}
+
+const perkCost = k => Math.floor(k.base * ((S.perks[k.id] || 0) + 1));
+
+function renderBrand(){
+  const any = S.brand > 0 || Object.keys(S.perks).length;
+  $("#brandHead").style.display = any ? "block" : "none";
+  const box = $("#brandShop");
+  if(!any){ box.innerHTML = ""; return; }
+  box.innerHTML = "";
+  for(const k of PERKS){
+    const lvl = S.perks[k.id] || 0;
+    if(lvl >= k.max) continue;
+    const b = document.createElement("button");
+    b.className = "up";
+    b.disabled = S.brand < perkCost(k);
+    b.innerHTML = `${k.name}${lvl ? " ×" + lvl : ""}
+      <small>${k.desc}</small><span class="cost">${perkCost(k)} brand</span>`;
+    b.onclick = () => {
+      const c = perkCost(k);
+      if(S.brand < c) return;
+      S.brand -= c;
+      S.perks[k.id] = lvl + 1;
+      recalc(); renderBrand(); paintStats(); save();
+    };
+    box.appendChild(b);
+  }
 }
 
 function crush(){
@@ -187,11 +237,15 @@ $("#crush").onclick = crush;
 hold($("#crush"), crush);
 $("#prestige").onclick = () => {
   if(S.total < 1e6) return;
-  S.mult += 0.25;
+  const gain = Math.max(1, Math.floor(Math.sqrt(S.total / 1e6)
+    * (1 + 0.25 * (S.perks.recog || 0))));
+  S.brand += gain;
+  S.mult += 0.1;
   S.cash = 0; S.total = 0; S.clicks = 0; S.phase = 0; S.owned = {};
+  if(S.perks.head) S.owned.kid = S.perks.head;
   seen.clear();
   recalc();
-  line(`rebrand. everything starts again, ${Math.round((S.mult-1)*100)}% faster.`, true);
+  line(`rebrand. +${gain} brand. the bench starts ${Math.round((S.mult-1)*100)}% warmer.`, true);
   renderShop(); paintStats(); save();
 };
 
