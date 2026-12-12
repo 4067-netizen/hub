@@ -242,7 +242,7 @@ function renderBrand(){
 }
 
 function crush(){
-  const gain = P.click * P.income * S.mult;
+  const gain = P.click * S.mult;
   S.cash += gain;
   S.total += 1;
   S.clicks++;
