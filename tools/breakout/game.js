@@ -119,19 +119,33 @@ function landing(b){
 }
 
 function botAim(now){
-  let aim = null, soonest = Infinity;
-  for(const b of balls){
-    const l = landing(b);
-    if(l.t < soonest){ soonest = l.t; aim = l.x; }
-  }
-  if(aim === null) return;
+  const landings = [];
+  for(const b of balls) landings.push(landing(b));
+  if(!landings.length) return;
+
+  let closest = Infinity;
+  for(const b of balls) closest = Math.min(closest, paddle.y - b.y);
 
   let drop = null;
   for(const d of drops){
     if(d.y > paddle.y - 40) continue;
     if(!drop || d.y > drop.y) drop = d;
   }
-  if(drop && soonest > 1.2) aim = drop.x;
+
+  let aim;
+  if(drop && closest > 260){
+    aim = drop.x;
+  } else {
+    let best = null, bestCount = -1, bestT = Infinity;
+    for(const l of landings){
+      let count = 0;
+      for(const o of landings) if(Math.abs(o.x - l.x) < paddle.w) count++;
+      if(count > bestCount || (count === bestCount && l.t < bestT)){
+        bestCount = count; bestT = l.t; best = l.x;
+      }
+    }
+    aim = best;
+  }
 
   if(now > bot.next){
     bot.err = (Math.random() - 0.5) * 22;
@@ -139,40 +153,6 @@ function botAim(now){
   }
 
   paddle.target = aim + bot.err - paddle.w / 2;
-}
-
-function openShop(){
-  $("#chips").textContent = META.chips;
-  const list = $("#list");
-  list.innerHTML = "";
-  for(const u of SHOP){
-    const lvl = META[u.k] || 0;
-    const maxed = lvl >= u.max;
-    const c = u.cost();
-    const b = document.createElement("button");
-    b.className = "bu";
-    b.disabled = maxed || META.chips < c;
-    b.innerHTML = `${u.name}${lvl ? " ×" + lvl : ""}
-      <small>${u.desc}</small><span class="c">${maxed ? "MAX" : c + " chips"}</span>`;
-    b.onclick = () => {
-      if(maxed || META.chips < c) return;
-      META.chips -= c;
-      u.apply(); saveMeta();
-      paddle.base = 110 + META.width*10;
-      openShop();
-    };
-    list.appendChild(b);
-  }
-  if(state.mode === "over"){
-    const go = document.createElement("button");
-    go.className = "bu";
-    go.innerHTML = "CONTINUE";
-    go.style.borderColor = "#7cf5a0";
-    go.style.color = "#7cf5a0";
-    go.onclick = () => { $("#shop").classList.remove("open"); restart(); };
-    list.appendChild(go);
-  }
-  $("#shop").classList.add("open");
 }
 
 function gameOver(){
