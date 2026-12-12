@@ -4,38 +4,51 @@
 <style>
 body{margin:0;background:#0b0c0e;color:#e8eaed;font:14px/1.5 system-ui,sans-serif;padding:20px}
 h1{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8b929b;margin:0 0 12px;font-weight:500}
-.stats{display:flex;gap:18px;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:13px;margin-bottom:14px}
-.stats b{color:#7cf5a0;font-size:16px}
+h2{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8b929b;margin:0 0 8px;font-weight:500}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:12px;margin-bottom:14px}
+.stats b{color:#7cf5a0;font-size:15px}
 .stats .dim{color:#8b929b}
-#crush{width:100%;padding:26px;background:#131518;border:1px solid #24282d;border-radius:10px;color:#e8eaed;font:600 17px system-ui;cursor:pointer;transition:transform .06s,border-color .15s}
-#crush:hover{border-color:#7cf5a0;color:#7cf5a0}
-#crush:active{transform:scale(.985)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
-.shop,.log{background:#131518;border:1px solid #24282d;border-radius:10px;padding:12px;min-height:220px;max-height:340px;overflow:auto}
-.shop h2,.log h2{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8b929b;margin:0 0 10px;font-weight:500}
-.up{width:100%;text-align:left;background:#0b0c0e;border:1px solid #24282d;border-radius:7px;padding:9px 10px;margin-bottom:7px;color:#e8eaed;cursor:pointer;font:inherit}
+.bar{height:5px;background:#131518;border:1px solid #24282d;border-radius:3px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:#7cf5a0;width:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{flex:1;min-width:120px;padding:16px;background:#131518;border:1px solid #24282d;border-radius:9px;color:#e8eaed;font:600 14px system-ui;cursor:pointer}
+.btns button:hover{border-color:#7cf5a0;color:#7cf5a0}
+.btns button:disabled{opacity:.4}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:16px}
+.panel{background:#131518;border:1px solid #24282d;border-radius:9px;padding:10px;max-height:300px;overflow:auto;min-height:180px}
+.up{width:100%;text-align:left;background:#0b0c0e;border:1px solid #24282d;border-radius:6px;padding:8px 9px;margin-bottom:6px;color:#e8eaed;cursor:pointer;font:inherit}
 .up:hover:not(:disabled){border-color:#7cf5a0}
 .up:disabled{opacity:.42;cursor:default}
-.up small{display:block;color:#8b929b;font-size:11px;font-family:ui-monospace,monospace;margin-top:2px}
-.up .cost{color:#f5c451;font-family:ui-monospace,monospace;font-size:11px}
-.log p{margin:0 0 7px;font-size:12px;color:#8b929b;font-family:ui-monospace,monospace;line-height:1.45}
+.up small{display:block;color:#8b929b;font-size:10px;font-family:ui-monospace,monospace;margin-top:2px}
+.up .cost{color:#f5c451;font-family:ui-monospace,monospace;font-size:10px}
+.up.proj{border-color:#5ad2ff}
+.up.proj small{color:#5ad2ff}
+.log p{margin:0 0 6px;font-size:11px;color:#8b929b;font-family:ui-monospace,monospace;line-height:1.45}
 .log p.hi{color:#7cf5a0}
 #prestige{width:100%;margin-top:14px;padding:11px;background:#7cf5a0;color:#07080a;border:0;border-radius:8px;font:700 13px system-ui;cursor:pointer;display:none}
-.foot{margin-top:14px;font-family:ui-monospace,monospace;font-size:11px;color:#5f666e}
+.foot{margin-top:12px;font-family:ui-monospace,monospace;font-size:10px;color:#5f666e}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
 </style></head><body>
 <h1 id="phase">Phase 1 — the alley</h1>
 <div class="stats">
-<span>cans <b id="cans">0</b></span>
+<span>stock <b id="inv">0</b></span>
 <span>cash <b id="cash">0.00</b></span>
 <span class="dim">price <span id="price">0.05</span></span>
+<span class="dim">demand <span id="dem">1.00</span></span>
 <span class="dim"><span id="cps">0</span>/s</span>
 <span>brand <b id="brand">0</b></span>
 </div>
-<button id="crush">CRUSH A CAN</button>
-<button id="prestige">REBRAND (+<span id="mult">0</span>%)</button>
-<div class="grid">
-<div class="shop"><h2>bench</h2><div id="shop"></div><h2 id="brandHead" style="display:none;margin-top:14px">brand</h2><div id="brandShop"></div></div>
-<div class="log"><h2>log</h2><div id="log"><p>a bin, a bag, and time.</p></div></div>
+<div class="bar"><i id="demBar"></i></div>
+<div class="btns">
+<button id="make">MAKE A CAN</button>
+<button id="sell">SELL STOCK</button>
+<button id="mkt">MARKETING</button>
 </div>
+<div class="grid">
+<div class="panel"><h2>bench</h2><div id="shop"></div></div>
+<div class="panel"><h2>projects</h2><div id="proj"></div></div>
+<div class="panel log"><h2>log</h2><div id="log"><p>a bin, a bag, and time.</p></div></div>
+</div>
+<button id="prestige">REBRAND (+<span id="mult">0</span>%)</button>
 <div class="foot">saves automatically</div>
 <script src="cans.js"></script></body></html>
