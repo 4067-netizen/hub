@@ -118,7 +118,7 @@ function hold(el, fn){
   addEventListener("blur", stop);
 }
 
-let shopSig = -1;
+let shopSig = -1, brandSig = '';
 
 function renderShop(){
   const shop = $("#shop");
@@ -163,7 +163,19 @@ function paintStats(){
   $("#brand").textContent = S.brand;
   $("#prestige").style.display = S.total >= 1e6 ? "block" : "none";
   $("#mult").textContent = Math.round((S.mult - 1) * 100 + 25);
-  renderBrand();
+  const bsig = S.brand + ":" + JSON.stringify(S.perks);
+  if(bsig !== brandSig) renderBrand();
+  document.querySelectorAll("#brandShop .up").forEach(b => {
+    b.disabled = S.brand < +b.dataset.cost;
+  });
+}
+
+function buyPerk(k){
+  const c = perkCost(k);
+  if(S.brand < c) return;
+  S.brand -= c;
+  S.perks[k.id] = (S.perks[k.id] || 0) + 1;
+  recalc(); renderBrand(); paintStats(); save();
 }
 
 const perkCost = k => Math.floor(k.base * ((S.perks[k.id] || 0) + 1));
@@ -182,15 +194,12 @@ function renderBrand(){
     b.disabled = S.brand < perkCost(k);
     b.innerHTML = `${k.name}${lvl ? " ×" + lvl : ""}
       <small>${k.desc}</small><span class="cost">${perkCost(k)} brand</span>`;
-    b.onclick = () => {
-      const c = perkCost(k);
-      if(S.brand < c) return;
-      S.brand -= c;
-      S.perks[k.id] = lvl + 1;
-      recalc(); renderBrand(); paintStats(); save();
-    };
+    b.dataset.cost = perkCost(k);
+    b.onclick = () => buyPerk(k);
+    hold(b, () => buyPerk(k));
     box.appendChild(b);
   }
+  brandSig = S.brand + ":" + JSON.stringify(S.perks);
 }
 
 function crush(){
