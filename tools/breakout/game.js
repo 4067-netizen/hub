@@ -13,7 +13,7 @@ const POWER={
   life:{label:"+1",color:"#f5c451",weight:1},
 };
 
-const state={mode:"ready",score:0,lives:3,level:1,shake:0,entry:"",effects:{wide:0,slow:0}};
+const state={bot:false,launchAt:0,mode:"ready",score:0,lives:3,level:1,shake:0,entry:"",effects:{wide:0,slow:0}};
 let bricks=[],particles=[],drops=[],balls=[];
 const paddle={x:W/2-55,y:H-42,w:110,base:110,target:W/2-55,h:14};
 
@@ -86,7 +86,25 @@ function saveScore(){
   localStorage.setItem("breakout.scores",JSON.stringify(list.slice(0,5)));
 }
 
+function botAim(){
+  let b = null;
+  for(const c of balls) if(!b || c.y > b.y) b = c;
+  if(!b) return;
+  const t = Math.max((paddle.y - b.y) / (b.vy || -1), 0);
+  let x = b.x + b.vx * t;
+  const span = W - 2 * b.r;
+  x = (((x - b.r) % (2 * span)) + 2 * span) % (2 * span);
+  if(x > span) x = 2 * span - x;
+  paddle.target = x + b.r - paddle.w / 2 + (Math.random() - 0.5) * 18;
+}
+
 function gameOver(){
+  state.launchAt = 0;
+  if(state.bot){
+    state.mode = "over";
+    setTimeout(() => { if(state.bot) restart(); }, 1500);
+    return;
+  }
   state.mode=qualifies(state.score)?"entry":"over";
   state.entry="";
 }
@@ -182,6 +200,7 @@ function step(dt){
   paddle.w=state.effects.wide>0?168:paddle.base;
 
   if(state.mode==="play"){
+    if(state.bot) botAim();
     paddle.x+=(paddle.target-paddle.x)*0.3;
     paddle.x=Math.max(0,Math.min(W-paddle.w,paddle.x));
 
@@ -200,6 +219,10 @@ function step(dt){
       beep(880,0.2,"sine",0.05);
     }
   } else if(state.mode!=="over" && state.mode!=="entry"){
+    if(state.bot){
+      if(!state.launchAt) state.launchAt = performance.now() + 700;
+      else if(performance.now() > state.launchAt){ state.launchAt = 0; launch(); }
+    }
     paddle.x+=(paddle.target-paddle.x)*0.3;
     if(balls[0]){ balls[0].x=paddle.x+paddle.w/2; balls[0].y=paddle.y-24; }
   }
@@ -369,6 +392,14 @@ addEventListener("keydown",e=>{
 });
 
 addEventListener("blur",()=>{ if(state.mode==="play") state.mode="paused"; });
+
+document.getElementById("bot").addEventListener("click",e=>{
+  e.stopPropagation();
+  state.bot = !state.bot;
+  state.launchAt = 0;
+  document.getElementById("bot").classList.toggle("on", state.bot);
+  if(state.bot && state.mode==="over") restart();
+});
 
 document.getElementById("fs").addEventListener("click",e=>{
   e.stopPropagation();

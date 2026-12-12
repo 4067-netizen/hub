@@ -11,10 +11,15 @@
     background:rgba(19,21,24,.85);color:#8b929b;border:1px solid #24282d;
     border-radius:8px;font-size:17px;line-height:1;cursor:pointer}
   #fs:hover{color:#7cf5a0;border-color:#7cf5a0}
+  #bot{position:fixed;top:10px;right:56px;z-index:2;height:38px;padding:0 12px;
+    background:rgba(19,21,24,.85);color:#8b929b;border:1px solid #24282d;
+    border-radius:8px;font:600 11px ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
+  #bot.on{color:#07080a;background:#7cf5a0;border-color:#7cf5a0}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
+<button id="bot" title="Autoplay">AUTO</button>
 <button id="fs" title="Fullscreen">⛶</button>
 <script src="game.js"></script>
 </body>
