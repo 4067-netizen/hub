@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Tiny net</title>
+<style>
+body{margin:0;background:#0b0c0e;color:#e8eaed;font:14px/1.5 system-ui,sans-serif;padding:18px}
+label{display:block;font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8b929b;margin-bottom:4px}
+textarea,input{width:100%;background:#131518;border:1px solid #24282d;color:#e8eaed;border-radius:6px;padding:9px;font:12px ui-monospace,monospace;box-sizing:border-box}
+textarea{min-height:90px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid #7cf5a0}
+button{background:#7cf5a0;color:#07080a;border:0;border-radius:6px;padding:9px 15px;font:600 13px system-ui;cursor:pointer}
+button.ghost{background:#131518;color:#8b929b;border:1px solid #24282d}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:flex-end}
+.row>div{flex:1;min-width:90px}
+.meta{font-family:ui-monospace,monospace;font-size:11px;color:#8b929b;margin:10px 0}
+.bar{height:4px;background:#131518;border:1px solid #24282d;border-radius:3px;overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;width:0;background:#5ad2ff}
+#out{background:#07080a;border:1px solid #24282d;border-radius:8px;padding:12px;
+  font:12px ui-monospace,monospace;color:#7cf5a0;min-height:110px;white-space:pre-wrap;line-height:1.5}
+.note{background:#131518;border:1px solid #24282d;border-left:2px solid #f5c451;
+  border-radius:6px;padding:9px 11px;color:#8b929b;font-size:11px;margin-bottom:12px}
+</style></head><body>
+<div class="note">Trains in your tab. Paste a few paragraphs of a style you like — more text, better output. Garbage in, garbage out.</div>
+
+<div><label for="corpus">Training text</label><textarea id="corpus"></textarea></div>
+
+<div class="row">
+<div><label for="lr">learning rate</label><input id="lr" type="number" value="0.08" step="0.01" min="0.01" max="0.5"></div>
+<div><label for="steps">steps</label><input id="steps" type="number" value="6000" step="1000" min="1000"></div>
+<div><label for="len">output length</label><input id="len" type="number" value="180" min="20" max="600"></div>
+<div><label for="temp">temperature</label><input id="temp" type="number" value="0.7" step="0.1" min="0.2" max="1.5"></div>
+</div>
+
+<div class="row">
+<button id="train">Train</button>
+<button class="ghost" id="gen" disabled>Generate</button>
+</div>
+
+<div class="bar"><i id="prog"></i></div>
+<div class="meta" id="meta">idle</div>
+<div id="out"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const DEFAULT = "the alley smelled of rain and aluminium. every can in the bin was a coin if you were patient enough to bend for it. the kid next door said there were hundreds, thousands, more than the street could hold. so we started counting. we did not stop counting.";
+
+$("#corpus").value = DEFAULT;
+
+let V, ix, H = 32, W1, b1, W2, b2, running = false;
+
+const rnd = () => (Math.random() * 2 - 1);
+
+function init(text){
+  const set = [...new Set(text.split(""))];
+  ix = {}; set.forEach((c, i) => ix[c] = i);
+  V = set.length;
+  W1 = Array.from({length: H}, () => Array.from({length: V}, () => rnd() * 0.3));
+  b1 = new Float32Array(H);
+  W2 = Array.from({length: V}, () => Array.from({length: H}, () => rnd() * 0.3));
+  b2 = new Float32Array(V);
+}
+
+function forward(x){
+  const h = new Float32Array(H);
+  for(let j = 0; j < H; j++){
+    let s = b1[j];
+    const row = W1[j];
+    for(let v = 0; v < V; v++) if(row[v]) s += row[v] * (v === x ? 1 : 0);
+    h[j] = Math.tanh(s);
+  }
+  const out = new Float32Array(V);
+  let max = -Infinity;
+  for(let k = 0; k < V; k++){
+    let s = b2[k];
+    const row = W2[k];
+    for(let j = 0; j < H; j++) s += row[j] * h[j];
+    out[k] = s;
+    if(s > max) max = s;
+  }
+  let sum = 0;
+  for(let k = 0; k < V; k++){ out[k] = Math.exp(out[k] - max); sum += out[k]; }
+  for(let k = 0; k < V; k++) out[k] /= sum;
+  return { h, p: out };
+}
+
+function trainStep(text, lr){
+  const i = Math.floor(Math.random() * (text.length - 1));
+  const x = ix[text[i]], y = ix[text[i + 1]];
+  if(x === undefined || y === undefined) return 0;
+
+  const { h, p } = forward(x);
+  const loss = -Math.log(Math.max(p[y], 1e-9));
+
+  const dl = new Float32Array(V);
+  for(let k = 0; k < V; k++) dl[k] = p[k] - (k === y ? 1 : 0);
+
+  const dh = new Float32Array(H);
+  for(let k = 0; k < V; k++){
+    if(!dl[k]) continue;
+    const row = W2[k];
+    for(let j = 0; j < H; j++) dh[j] += dl[k] * row[j];
+  }
+
+  for(let k = 0; k < V; k++){
+    if(!dl[k]) continue;
+    const row = W2[k];
+    for(let j = 0; j < H; j++) row[j] -= lr * dl[k] * h[j];
+    b2[k] -= lr * dl[k];
+  }
+
+  for(let j = 0; j < H; j++){
+    const g = dh[j] * (1 - h[j] * h[j]);
+    if(!g) continue;
+    W1[j][x] -= lr * g;
+    b1[j] -= lr * g;
+  }
+  return loss;
+}
+
+function sample(p, temp){
+  const q = Array.from(p, v => Math.pow(v, 1 / temp));
+  let sum = 0;
+  for(const v of q) sum += v;
+  let r = Math.random() * sum;
+  for(let k = 0; k < V; k++){ r -= q[k]; if(r <= 0) return k; }
+  return V - 1;
+}
+
+$("#train").onclick = () => {
+  const text = $("#corpus").value;
+  if(text.length < 60){ $("#meta").textContent = "need more text"; return; }
+
+  init(text);
+  const total = Math.max(1000, +$("#steps").value || 6000);
+  const lr = Math.max(0.01, +$("#lr").value || 0.08);
+  let done = 0, acc = 0, n = 0;
+  running = true;
+  $("#train").disabled = true;
+  $("#gen").disabled = true;
+
+  const chunk = () => {
+    for(let i = 0; i < 250 && done < total; i++){ acc += trainStep(text, lr); done++; n++; }
+    $("#prog").style.width = (done / total * 100) + "%";
+    $("#meta").textContent = `step ${done} / ${total} — loss ${(acc / Math.max(n,1)).toFixed(3)}`;
+    if(done < total) requestAnimationFrame(chunk);
+    else { running = false; $("#train").disabled = false; $("#gen").disabled = false; }
+  };
+  requestAnimationFrame(chunk);
+};
+
+$("#gen").onclick = () => {
+  const text = $("#corpus").value;
+  const len = Math.min(Math.max(+$("#len").value || 180, 20), 600);
+  const temp = Math.max(0.2, +$("#temp").value || 0.7);
+  let cur = ix[text[Math.floor(Math.random() * text.length)]];
+  let out = "";
+  for(let i = 0; i < len; i++){
+    const { p } = forward(cur);
+    cur = sample(p, temp);
+    out += Object.keys(ix).find(c => ix[c] === cur) || "";
+  }
+  $("#out").textContent = out;
+};
+</script></body></html>
