@@ -15,6 +15,8 @@ const TOOLS = [
     blurb:"An idle game about empty cans. It gets out of hand." },
   { slug:"ai", name:"Tiny net", status:"live", src:"tools/ai/index.html", tall:true,
     blurb:"Train a character model in the tab. Real backprop." },
+  { slug:"big", name:"Big net", status:"live", src:"tools/big/index.html", tall:true,
+    blurb:"Run a pretrained model locally. No training, no server." },
   { slug:"onion", name:"Onion", status:"live", src:"tools/onion/index.html", tall:true,
     blurb:"Three-hop routing, one encryption layer per hop." },
 ];

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big net — Workbench</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #14161a; color: #e6e8ea;
+         font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: .04em; }
+  .lede { color: #8d949c; margin: 0 0 18px; font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  label { font-size: 12px; color: #8d949c; }
+  select, input, button { font: inherit; font-size: 13px; background: #1d2026; color: #e6e8ea;
+         border: 1px solid #2c313a; border-radius: 5px; padding: 6px 9px; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { background: #262b33; }
+  button:disabled { opacity: .45; cursor: default; }
+  #go { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  #go:hover:not(:disabled) { background: #2b7cf7; }
+  #bar { height: 3px; background: #2c313a; border-radius: 2px; overflow: hidden; margin-bottom: 12px; }
+  #fill { height: 100%; width: 0; background: #1f6feb; transition: width .2s; }
+  #out { min-height: 240px; white-space: pre-wrap; background: #101216; border: 1px solid #2c313a;
+         border-radius: 6px; padding: 12px; font-size: 14px; }
+  #out:empty::before { content: "output appears here"; color: #555b63; }
+  #stat { font-size: 12px; color: #8d949c; margin-top: 8px; min-height: 18px; }
+  textarea { width: 100%; min-height: 80px; resize: vertical; font: inherit; font-size: 14px;
+         background: #1d2026; color: #e6e8ea; border: 1px solid #2c313a; border-radius: 6px; padding: 10px; }
+</style>
+</head>
+<body>
+  <h1>BIG NET</h1>
+  <p class="lede">A pretrained model, downloaded and run locally. No training, no server.</p>
+
+  <div class="row">
+    <label for="model">Model</label>
+    <select id="model">
+      <option value="onnx-community/SmolLM2-135M-Instruct">SmolLM2 135M — 80 MB, quick</option>
+      <option value="onnx-community/Qwen2.5-0.5B-Instruct">Qwen2.5 0.5B — 350 MB, slow, smarter</option>
+    </select>
+    <button id="load">Load</button>
+  </div>
+
+  <div id="bar"><div id="fill"></div></div>
+
+  <div class="row">
+    <label for="temp">temp</label>
+    <input id="temp" type="number" value="0.7" min="0.1" max="1.5" step="0.1" style="width:70px">
+    <label for="max">max tokens</label>
+    <input id="max" type="number" value="220" min="20" max="800" step="10" style="width:80px">
+  </div>
+
+  <textarea id="prompt" placeholder="Ask it something…"></textarea>
+  <div class="row" style="margin-top:8px">
+    <button id="go" disabled>Send</button>
+    <button id="stop" disabled>Stop</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <div id="out"></div>
+  <div id="stat"></div>
+
+<script type="module">
+import { pipeline, env, TextStreamer } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
+
+env.allowLocalModels = false;
+env.backends.onnx.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/';
+
+const $ = s => document.querySelector(s);
+const out = $('#out'), stat = $('#stat'), fill = $('#fill');
+let pipe = null, stopFlag = false, loadedId = null;
+
+function say(t) { stat.textContent = t; }
+
+$('#load').onclick = async () => {
+  const id = $('#model').value;
+  if (loadedId === id) return say('already loaded');
+  $('#load').disabled = true; $('#go').disabled = true;
+  fill.style.width = '0';
+  say('downloading… first run only, then it caches');
+  try {
+    pipe = await pipeline('text-generation', id, {
+      dtype: 'q4',
+      device: 'wasm',
+      progress_callback: p => {
+        if (p.status === 'progress' && p.total) {
+          fill.style.width = Math.round(p.loaded / p.total * 100) + '%';
+        }
+      }
+    });
+    loadedId = id;
+    fill.style.width = '100%';
+    say('ready');
+    $('#go').disabled = false;
+  } catch (e) {
+    say('load failed: ' + e.message);
+    fill.style.width = '0';
+  }
+  $('#load').disabled = false;
+};
+
+$('#go').onclick = async () => {
+  const text = $('#prompt').value.trim();
+  if (!text || !pipe) return;
+  stopFlag = false;
+  out.textContent = '';
+  $('#go').disabled = true; $('#stop').disabled = false;
+
+  let n = 0;
+  const t0 = performance.now();
+  const streamer = new TextStreamer(pipe.tokenizer, {
+    skip_prompt: true,
+    callback_function: tok => {
+      if (stopFlag) throw new Error('__stop');
+      out.textContent += tok;
+      n++;
+      const s = (performance.now() - t0) / 1000;
+      say(n + ' tokens · ' + (n / s).toFixed(1) + ' tok/s');
+    }
+  });
+
+  try {
+    await pipe(
+      [
+        { role: 'system', content: 'You are a terse, accurate assistant. Answer in a few sentences.' },
+        { role: 'user', content: text }
+      ],
+      {
+        max_new_tokens: +$('#max').value,
+        temperature: +$('#temp').value,
+        do_sample: true,
+        top_k: 40,
+        repetition_penalty: 1.1,
+        streamer
+      }
+    );
+    say('done · ' + n + ' tokens');
+  } catch (e) {
+    say(e.message === '__stop' ? 'stopped' : 'error: ' + e.message);
+  }
+  $('#go').disabled = false; $('#stop').disabled = true;
+};
+
+$('#stop').onclick = () => { stopFlag = true; };
+$('#clear').onclick = () => { out.textContent = ''; stat.textContent = ''; };
+</script>
+</body>
+</html>
