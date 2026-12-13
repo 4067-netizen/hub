@@ -10,6 +10,7 @@ textarea:focus,input:focus{outline:2px solid #7cf5a0}
 button{background:#7cf5a0;color:#07080a;border:0;border-radius:6px;padding:9px 15px;font:600 13px system-ui;cursor:pointer}
 button.ghost{background:#131518;color:#8b929b;border:1px solid #24282d}
 button:disabled{opacity:.4}
+  #auto.on{background:#5ad2ff;color:#07080a;border-color:#5ad2ff}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:flex-end}
 .row>div{flex:1;min-width:90px}
 .meta{font-family:ui-monospace,monospace;font-size:11px;color:#8b929b;margin:10px 0}
@@ -33,6 +34,7 @@ button:disabled{opacity:.4}
 
 <div class="row">
 <button id="train">Train</button>
+<button class="ghost" id="auto">Auto train</button>
 <button class="ghost" id="gen" disabled>Generate</button>
 </div>
 
@@ -126,29 +128,9 @@ function sample(p, temp){
   return V - 1;
 }
 
-$("#train").onclick = () => {
-  const text = $("#corpus").value;
-  if(text.length < 60){ $("#meta").textContent = "need more text"; return; }
+let autoOn = false, stopFlag = false;
 
-  init(text);
-  const total = Math.max(1000, +$("#steps").value || 6000);
-  const lr = Math.max(0.01, +$("#lr").value || 0.08);
-  let done = 0, acc = 0, n = 0;
-  running = true;
-  $("#train").disabled = true;
-  $("#gen").disabled = true;
-
-  const chunk = () => {
-    for(let i = 0; i < 250 && done < total; i++){ acc += trainStep(text, lr); done++; n++; }
-    $("#prog").style.width = (done / total * 100) + "%";
-    $("#meta").textContent = `step ${done} / ${total} — loss ${(acc / Math.max(n,1)).toFixed(3)}`;
-    if(done < total) requestAnimationFrame(chunk);
-    else { running = false; $("#train").disabled = false; $("#gen").disabled = false; }
-  };
-  requestAnimationFrame(chunk);
-};
-
-$("#gen").onclick = () => {
+function doGenerate(){
   const text = $("#corpus").value;
   const len = Math.min(Math.max(+$("#len").value || 180, 20), 600);
   const temp = Math.max(0.2, +$("#temp").value || 0.7);
@@ -160,5 +142,44 @@ $("#gen").onclick = () => {
     out += Object.keys(ix).find(c => ix[c] === cur) || "";
   }
   $("#out").textContent = out;
+}
+
+function begin(auto){
+  const text = $("#corpus").value;
+  if(text.length < 60){ $("#meta").textContent = "need more text"; return; }
+
+  init(text);
+  const total = auto ? Infinity : Math.max(1000, +$("#steps").value || 6000);
+  const lr = Math.max(0.01, +$("#lr").value || 0.08);
+  let done = 0, acc = 0, n = 0, sinceGen = 0;
+  stopFlag = false;
+  $("#train").disabled = true;
+  $("#gen").disabled = true;
+
+  const chunk = () => {
+    if(stopFlag) return;
+    for(let i = 0; i < 250; i++){ acc += trainStep(text, lr); done++; n++; }
+    sinceGen += 250;
+    $("#prog").style.width = auto ? "100%" : (done / total * 100) + "%";
+    $("#meta").textContent = `step ${done} — loss ${(acc / Math.max(n, 1)).toFixed(3)}`;
+    if(auto && sinceGen >= 4000){ sinceGen = 0; doGenerate(); }
+    if(done < total && !stopFlag) requestAnimationFrame(chunk);
+    else { $("#train").disabled = false; $("#gen").disabled = false; }
+  };
+  requestAnimationFrame(chunk);
+}
+
+$("#train").onclick = () => {
+  autoOn = false;
+  $("#auto").classList.remove("on");
+  begin(false);
 };
+
+$("#auto").onclick = () => {
+  autoOn = !autoOn;
+  $("#auto").classList.toggle("on", autoOn);
+  if(autoOn) begin(true); else stopFlag = true;
+};
+
+$("#gen").onclick = doGenerate;
 </script></body></html>
